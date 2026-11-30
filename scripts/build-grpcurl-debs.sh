@@ -3,10 +3,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 version=1.9.4
-revision=2
-crypto_version=v0.57.0
+revision=3
+crypto_version=v0.59.0
+net_version=v0.63.0
 SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}
-export SOURCE_DATE_EPOCH CGO_ENABLED=0 GOTOOLCHAIN=go1.27.1
+export SOURCE_DATE_EPOCH CGO_ENABLED=0 GOTOOLCHAIN=go1.27.4
 export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -19,7 +20,7 @@ cp -R "$module_dir" "$source_dir"
 chmod -R u+w "$source_dir"
 (
     cd "$source_dir"
-    go get "golang.org/x/crypto@$crypto_version"
+    go get "golang.org/x/crypto@$crypto_version" "golang.org/x/net@$net_version"
     go mod verify
     go mod vendor
 )

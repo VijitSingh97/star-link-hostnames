@@ -4,6 +4,7 @@
 
 - Name each device from its newest DHCP lease so renamed hosts stop flipping back to old names.
 - List devices that hold an unexpired lease but are missing from the router client list.
+- Rebuild grpcurl 1.9.4-3 with Go 1.27.4 and patched x/net and x/crypto to clear new vulnerability findings.
 
 ## 0.0.3 - 2026-10-06
 

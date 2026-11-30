@@ -57,12 +57,12 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27.1'
+          go-version: '1.27.4'
           cache: false
       - name: Build, test, and reproduce packages
         run: |
           make lint test packages
-          sha256sum dist/*.deb dist/grpcurl_1.9.4-2_source.tar.gz \
+          sha256sum dist/*.deb dist/grpcurl_1.9.4-3_source.tar.gz \
             > /tmp/package-checksums
           make packages
           sha256sum -c /tmp/package-checksums
@@ -70,24 +70,24 @@ jobs:
         run: |
           version=$(cat VERSION)
           test "$(dpkg-deb -f "dist/starlink_${version}_all.deb" Architecture)" = all
-          dpkg-deb -f "dist/starlink_${version}_all.deb" Depends | grep -F 'grpcurl (>= 1.9.4-2)'
-          test "$(dpkg-deb -f dist/grpcurl_1.9.4-2_amd64.deb Architecture)" = amd64
-          test "$(dpkg-deb -f dist/grpcurl_1.9.4-2_arm64.deb Architecture)" = arm64
+          dpkg-deb -f "dist/starlink_${version}_all.deb" Depends | grep -F 'grpcurl (>= 1.9.4-3)'
+          test "$(dpkg-deb -f dist/grpcurl_1.9.4-3_amd64.deb Architecture)" = amd64
+          test "$(dpkg-deb -f dist/grpcurl_1.9.4-3_arm64.deb Architecture)" = arm64
           mkdir /tmp/grpcurl-amd64 /tmp/grpcurl-arm64
-          dpkg-deb -x dist/grpcurl_1.9.4-2_amd64.deb /tmp/grpcurl-amd64
-          dpkg-deb -x dist/grpcurl_1.9.4-2_arm64.deb /tmp/grpcurl-arm64
+          dpkg-deb -x dist/grpcurl_1.9.4-3_amd64.deb /tmp/grpcurl-amd64
+          dpkg-deb -x dist/grpcurl_1.9.4-3_arm64.deb /tmp/grpcurl-arm64
           file /tmp/grpcurl-amd64/usr/bin/grpcurl | grep -E 'x86-64|x86_64'
           readelf -h /tmp/grpcurl-arm64/usr/bin/grpcurl | grep -E 'Machine:.*AArch64'
       - name: Install amd64 packages and run tests
         run: |
           old=$(mktemp -d)
-          dpkg-deb -R dist/grpcurl_1.9.4-2_amd64.deb "$old"
-          sed -i 's/^Version: 1.9.4-2$/Version: 1.9.4-1/' "$old/DEBIAN/control"
+          dpkg-deb -R dist/grpcurl_1.9.4-3_amd64.deb "$old"
+          sed -i 's/^Version: 1.9.4-3$/Version: 1.9.4-1/' "$old/DEBIAN/control"
           dpkg-deb --root-owner-group --build "$old" /tmp/grpcurl_1.9.4-1_amd64.deb
           apt-get install -y /tmp/grpcurl_1.9.4-1_amd64.deb
           test "$(dpkg-query -W -f='${Version}' grpcurl)" = 1.9.4-1
-          apt-get install -y ./dist/grpcurl_1.9.4-2_amd64.deb ./dist/starlink_"$(cat VERSION)"_all.deb
-          test "$(dpkg-query -W -f='${Version}' grpcurl)" = 1.9.4-2
+          apt-get install -y ./dist/grpcurl_1.9.4-3_amd64.deb ./dist/starlink_"$(cat VERSION)"_all.deb
+          test "$(dpkg-query -W -f='${Version}' grpcurl)" = 1.9.4-3
           test "$(starlink --version)" = "starlink $(cat VERSION)"
           grpcurl -version 2>&1 | grep -E 'grpcurl v?1[.]9[.]4'
           make test
@@ -99,7 +99,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27.1'
+          go-version: '1.27.4'
           cache: false
       - name: Install build tools
         run: |
@@ -109,7 +109,7 @@ jobs:
         run: |
           test "$(dpkg --print-architecture)" = arm64
           make lint test packages
-          sudo apt-get install -y ./dist/grpcurl_1.9.4-2_arm64.deb ./dist/starlink_"$(cat VERSION)"_all.deb
+          sudo apt-get install -y ./dist/grpcurl_1.9.4-3_arm64.deb ./dist/starlink_"$(cat VERSION)"_all.deb
       - name: Execute installed commands and mocked tests
         run: |
           grpcurl -version 2>&1 | grep -E 'grpcurl v?1[.]9[.]4'
