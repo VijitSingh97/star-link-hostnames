@@ -22,7 +22,7 @@ chmod -R u+w "$source_dir"
 (
   cd "$source_dir"
   go get "golang.org/x/crypto@$crypto_version" "golang.org/x/net@$net_version" \
-    "go.opentelemetry.io/otel/trace@$otel_version"
+    "go.opentelemetry.io/otel@$otel_version" "go.opentelemetry.io/otel/trace@$otel_version"
   go mod verify
   go mod vendor
 )
