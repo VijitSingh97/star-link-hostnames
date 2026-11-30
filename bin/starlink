@@ -92,7 +92,7 @@ if ! clients=$(printf '%s' "$response" | jq -sce --arg sort "$sort_by" '
     | ($clients | map(.clientId | tostring)) as $seen
     | ($clients | map(
         $byId[.clientId | tostring] as $l
-        | if $l == null then . else . + {
+        | if $l == null or ($l | expiry) < $now then . else . + {
             name: (if ($l.hostname | text) != "" then $l.hostname else .name end),
             ipAddress: (if ($l.ipAddress | text) != "" then $l.ipAddress else .ipAddress end)
         } end)) as $known

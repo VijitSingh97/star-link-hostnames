@@ -153,8 +153,12 @@ exit "${GRPCURL_EXIT-0}"
         clients = [
             {"clientId": 1, "name": "old-name", "ipAddress": "10.0.0.5", "macAddress": "aa"},
             {"name": "no-id", "ipAddress": "10.0.0.9", "macAddress": "bb"},
+            {"clientId": 6, "name": "static", "ipAddress": "10.0.0.20", "macAddress": "dd"},
+            {"clientId": 7, "name": "keep-me", "ipAddress": "10.0.0.30", "macAddress": "ee"},
         ]
         leases = [
+            self.lease(6, "stale", "10.0.0.21", -3),
+            self.lease(7, "", "10.0.0.31", 0.5),
             self.lease(1, "old-name", "10.0.0.5", -20),
             self.lease(1, "new-name", "10.0.0.6", 0.5),
             self.lease(2, "laptop", "10.0.0.7", 0.5, mac="cc"),
@@ -177,6 +181,8 @@ exit "${GRPCURL_EXIT-0}"
                 {"hostname": "new-name", "ip": "10.0.0.6", "mac": "aa"},
                 {"hostname": "laptop", "ip": "10.0.0.7", "mac": "cc"},
                 {"hostname": "no-id", "ip": "10.0.0.9", "mac": "bb"},
+                {"hostname": "static", "ip": "10.0.0.20", "mac": "dd"},
+                {"hostname": "keep-me", "ip": "10.0.0.31", "mac": "ee"},
             ],
         )
 
