@@ -98,6 +98,14 @@ Missing, null, or empty client fields become `(Unknown)`, `(No IP)`, and
 clients. Malformed response shapes and non-string client fields fail with an
 error.
 
+Each device takes its hostname and IP address from its newest lease in the
+router's DHCP lease table, because the client list can report an older lease for
+a renamed host. If that newest lease has expired, the device keeps the name and
+IP address from the client list. Devices with an unexpired lease that the client
+list omits are included; devices with only expired leases are not. Lease expiry
+times are read as UTC. A response without usable lease data falls back to the
+client list.
+
 ## Shell completion
 
 Completions suggest options and sort values. Homebrew installs both Bash and Zsh

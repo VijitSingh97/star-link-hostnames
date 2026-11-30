@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
@@ -136,6 +137,76 @@ exit "${GRPCURL_EXIT-0}"
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(json.loads(result.stdout), [])
 
+    @staticmethod
+    def lease(client_id, hostname, ip, hours, mac="aa"):
+        when = datetime.now(timezone.utc) + timedelta(hours=hours)
+        return {
+            "clientId": client_id,
+            "hostname": hostname,
+            "ipAddress": ip,
+            "macAddress": mac,
+            "active": True,
+            "expiresTime": when.strftime("%Y-%m-%d %H:%M:%S.123456789 +0000 UTC m=+1.5"),
+        }
+
+    def test_newest_lease_names_a_device_and_lease_only_devices_are_listed(self):
+        clients = [
+            {"clientId": 1, "name": "old-name", "ipAddress": "10.0.0.5", "macAddress": "aa"},
+            {"name": "no-id", "ipAddress": "10.0.0.9", "macAddress": "bb"},
+            {"clientId": 6, "name": "static", "ipAddress": "10.0.0.20", "macAddress": "dd"},
+            {"clientId": 7, "name": "keep-me", "ipAddress": "10.0.0.30", "macAddress": "ee"},
+            {"clientId": 8, "name": "has-ip", "ipAddress": "10.0.0.40", "macAddress": "ff"},
+            {"clientId": 9, "name": "tie", "ipAddress": "10.0.0.50", "macAddress": "99"},
+        ]
+        second = (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
+        leases = [
+            self.lease(6, "stale", "10.0.0.21", -3),
+            self.lease(7, "", "10.0.0.31", 0.5),
+            self.lease(8, "renamed", "", 0.5),
+            {**self.lease(9, "tie-new", "10.0.0.51", 1), "expiresTime": f"{second}.9 +0000 UTC m=+1.5"},
+            {**self.lease(9, "tie-old", "10.0.0.52", 1), "expiresTime": f"{second}.358985942 +0000 UTC m=+1.5"},
+            self.lease(1, "old-name", "10.0.0.5", -20),
+            self.lease(1, "new-name", "10.0.0.6", 0.5),
+            self.lease(2, "laptop", "10.0.0.7", 0.5, mac="cc"),
+            self.lease(3, "gone", "10.0.0.8", -2),
+            self.lease(4, "same-ip", "10.0.0.6", 0.5),
+        ]
+        status = {
+            "clients": clients,
+            "dhcpServers": [
+                {"domain": "lan", "leases": leases},
+                {"domain": "backhaul", "leases": [self.lease(5, "mesh", "192.168.2.2", 0.5)]},
+            ],
+        }
+        result = self.run_cli("--json", "--sort", "ip", response=json.dumps({"wifiGetStatus": status}))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            json.loads(result.stdout),
+            [
+                {"hostname": "new-name", "ip": "10.0.0.6", "mac": "aa"},
+                {"hostname": "laptop", "ip": "10.0.0.7", "mac": "cc"},
+                {"hostname": "no-id", "ip": "10.0.0.9", "mac": "bb"},
+                {"hostname": "static", "ip": "10.0.0.20", "mac": "dd"},
+                {"hostname": "keep-me", "ip": "10.0.0.31", "mac": "ee"},
+                {"hostname": "renamed", "ip": "10.0.0.40", "mac": "ff"},
+                {"hostname": "tie-new", "ip": "10.0.0.51", "mac": "99"},
+            ],
+        )
+
+    def test_unusable_lease_data_falls_back_to_clients(self):
+        client = {"clientId": 1, "name": "kept", "ipAddress": "10.0.0.5", "macAddress": "aa"}
+        for label, servers in {
+            "not an array": "x",
+            "bad server": [1, {"domain": "lan", "leases": "x"}],
+            "bad lease": [{"domain": "lan", "leases": [1, {**self.lease(1, "x", "10.0.0.99", 0.5), "clientId": "1"}]}],
+        }.items():
+            with self.subTest(label=label):
+                status = {"clients": [client], "dhcpServers": servers}
+                result = self.run_cli("--json", response=json.dumps({"wifiGetStatus": status}))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), [{"hostname": "kept", "ip": "10.0.0.5", "mac": "aa"}])
+
     def test_bad_responses_are_rejected(self):
         responses = {
             "empty response": "",
@@ -201,7 +272,7 @@ exit "${GRPCURL_EXIT-0}"
                 self.assertFalse(self.args_file.exists())
 
     def test_help_and_version_do_not_call_grpcurl(self):
-        for flag, expected in (("--help", "Usage:"), ("--version", "0.0.3")):
+        for flag, expected in (("--help", "Usage:"), ("--version", "0.0.4")):
             with self.subTest(flag=flag):
                 self.args_file.unlink(missing_ok=True)
                 result = self.run_cli(flag, env={"GRPCURL_EXIT": "99"})
