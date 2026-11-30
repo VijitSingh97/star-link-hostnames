@@ -72,6 +72,8 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'
         run: |
+          # Runner images ship stale formula data; refresh so the build uses current Homebrew go.
+          brew update --quiet
           git archive --format=tar.gz --prefix="starlink-$(cat VERSION)/" \
             -o "$RUNNER_TEMP/starlink-$(cat VERSION).tar.gz" HEAD
           brew tap-new local/starlink-ci
