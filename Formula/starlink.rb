@@ -1,16 +1,16 @@
 class Starlink < Formula
   desc "List Starlink router clients with table or JSON output"
   homepage "https://github.com/VijitSingh97/starlink"
-  url "https://github.com/VijitSingh97/starlink/archive/refs/tags/v0.0.3.tar.gz"
-  sha256 "42ddfb4bb00491e0a60501c2e53ee8e85851abb1d948663d7e0a7035981c2413"
+  url "https://github.com/VijitSingh97/starlink/archive/refs/tags/v0.0.4.tar.gz"
+  sha256 "e36504520584494200839660a03c978756ae7544eac4a1f91d9a301e6757b87e"
   license "MIT"
 
   depends_on "go" => :build
   depends_on "jq"
 
   resource "grpcurl" do
-    url "https://github.com/VijitSingh97/starlink/releases/download/v0.0.3/grpcurl_1.9.4-2_source.tar.gz"
-    sha256 "b703a584dd27403e2624263ebe505595e3cf61b2f3f2f4d26a23fa4904128d6f"
+    url "https://github.com/VijitSingh97/starlink/releases/download/v0.0.4/grpcurl_1.9.4-3_source.tar.gz"
+    sha256 "11cbd065afbd05296d387c57908bdc9c7d2739638a891eca0892ab81efd7a6c2"
   end
 
   def install
