@@ -155,10 +155,16 @@ exit "${GRPCURL_EXIT-0}"
             {"name": "no-id", "ipAddress": "10.0.0.9", "macAddress": "bb"},
             {"clientId": 6, "name": "static", "ipAddress": "10.0.0.20", "macAddress": "dd"},
             {"clientId": 7, "name": "keep-me", "ipAddress": "10.0.0.30", "macAddress": "ee"},
+            {"clientId": 8, "name": "has-ip", "ipAddress": "10.0.0.40", "macAddress": "ff"},
+            {"clientId": 9, "name": "tie", "ipAddress": "10.0.0.50", "macAddress": "99"},
         ]
+        second = (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
         leases = [
             self.lease(6, "stale", "10.0.0.21", -3),
             self.lease(7, "", "10.0.0.31", 0.5),
+            self.lease(8, "renamed", "", 0.5),
+            {**self.lease(9, "tie-new", "10.0.0.51", 1), "expiresTime": f"{second}.9 +0000 UTC m=+1.5"},
+            {**self.lease(9, "tie-old", "10.0.0.52", 1), "expiresTime": f"{second}.358985942 +0000 UTC m=+1.5"},
             self.lease(1, "old-name", "10.0.0.5", -20),
             self.lease(1, "new-name", "10.0.0.6", 0.5),
             self.lease(2, "laptop", "10.0.0.7", 0.5, mac="cc"),
@@ -183,6 +189,8 @@ exit "${GRPCURL_EXIT-0}"
                 {"hostname": "no-id", "ip": "10.0.0.9", "mac": "bb"},
                 {"hostname": "static", "ip": "10.0.0.20", "mac": "dd"},
                 {"hostname": "keep-me", "ip": "10.0.0.31", "mac": "ee"},
+                {"hostname": "renamed", "ip": "10.0.0.40", "mac": "ff"},
+                {"hostname": "tie-new", "ip": "10.0.0.51", "mac": "99"},
             ],
         )
 
@@ -191,7 +199,7 @@ exit "${GRPCURL_EXIT-0}"
         for label, servers in {
             "not an array": "x",
             "bad server": [1, {"domain": "lan", "leases": "x"}],
-            "bad lease": [{"domain": "lan", "leases": [1, {"clientId": "1", "hostname": "x"}]}],
+            "bad lease": [{"domain": "lan", "leases": [1, {**self.lease(1, "x", "10.0.0.99", 0.5), "clientId": "1"}]}],
         }.items():
             with self.subTest(label=label):
                 status = {"clients": [client], "dhcpServers": servers}

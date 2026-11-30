@@ -87,7 +87,7 @@ if ! clients=$(printf '%s' "$response" | jq -sce --arg sort "$sort_by" '
         | select(type == "object" and .domain == "lan")
         | .leases | if type == "array" then .[] else empty end
         | select(type == "object" and (.clientId | type) == "number")]
-        | group_by(.clientId) | map(max_by(expiry))) as $leases
+        | group_by(.clientId) | map(max_by(.expiresTime | text))) as $leases
     | ($leases | map({key: (.clientId | tostring), value: .}) | from_entries) as $byId
     | ($clients | map(.clientId | tostring)) as $seen
     | ($clients | map(
