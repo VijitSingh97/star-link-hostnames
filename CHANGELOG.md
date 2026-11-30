@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.4 - 2026-11-29
+
+- Name each device from its newest DHCP lease so renamed hosts stop flipping back to old names.
+- List devices that hold an unexpired lease but are missing from the router client list.
+
 ## 0.0.3 - 2026-10-06
 
 - Rebuild grpcurl with Go 1.27.1 and patched crypto dependencies.

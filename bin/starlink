@@ -2,7 +2,7 @@
 # List clients reported by a Starlink router's read-only gRPC status API.
 set -euo pipefail
 
-VERSION="0.0.3"
+VERSION="0.0.4"
 router="${STARLINK_ROUTER:-192.168.1.1:9000}"
 sort_by="hostname"
 json_output=false
@@ -67,22 +67,45 @@ if ! response=$(grpcurl -plaintext -max-time 10 -d '{"getStatus":{}}' \
 fi
 
 if ! clients=$(printf '%s' "$response" | jq -sce --arg sort "$sort_by" '
+    def text: if type == "string" then . else "" end;
+    def expiry: (.expiresTime | text)[0:19];
     if length != 1 then error("Expected one status response") else .[0] end
     | if type != "object" or (.wifiGetStatus | type) != "object" then
         error("Expected Starlink router WiFi status")
     else .wifiGetStatus end
-    | .clients | if . == null then [] else . end
-    | if type != "array" or any(.[]; type != "object") then
-        error("Expected a clients array")
-    else . end
-    | map(
-        if any([.name, .ipAddress, .macAddress][]; . != null and type != "string") then
+    | . as $status
+    | ($status.clients | if . == null then [] else . end
+        | if type != "array" or any(.[]; type != "object") then
+            error("Expected a clients array")
+        else . end
+        | map(if any([.name, .ipAddress, .macAddress][]; . != null and type != "string") then
             error("Expected string client fields")
-        else {
-            hostname: (.name // "" | if . == "" then "(Unknown)" else . end),
-            ip: (.ipAddress // "" | if . == "" then "(No IP)" else . end),
-            mac: (.macAddress // "" | if . == "" then "(No MAC)" else . end)
-        } end)
+        else . end)) as $clients
+    | (now | strftime("%Y-%m-%d %H:%M:%S")) as $now
+    # A device can hold several leases; the newest expiry is its current name and IP.
+    | ([$status.dhcpServers | if type == "array" then .[] else empty end
+        | select(type == "object" and .domain == "lan")
+        | .leases | if type == "array" then .[] else empty end
+        | select(type == "object" and (.clientId | type) == "number")]
+        | group_by(.clientId) | map(max_by(expiry))) as $leases
+    | ($leases | map({key: (.clientId | tostring), value: .}) | from_entries) as $byId
+    | ($clients | map(.clientId | tostring)) as $seen
+    | ($clients | map(
+        $byId[.clientId | tostring] as $l
+        | if $l == null then . else . + {
+            name: (if ($l.hostname | text) != "" then $l.hostname else .name end),
+            ipAddress: (if ($l.ipAddress | text) != "" then $l.ipAddress else .ipAddress end)
+        } end)) as $known
+    | ($known | map(.ipAddress // "")) as $ips
+    | ($known + [$leases[]
+        | (.clientId | tostring) as $id | (.ipAddress | text) as $ip
+        | select(expiry >= $now and ($seen | index([$id]) == null) and ($ips | index([$ip]) == null))
+        | {name: (.hostname | text), ipAddress: $ip, macAddress: (.macAddress | text)}])
+    | map({
+        hostname: (.name // "" | if . == "" then "(Unknown)" else . end),
+        ip: (.ipAddress // "" | if . == "" then "(No IP)" else . end),
+        mac: (.macAddress // "" | if . == "" then "(No MAC)" else . end)
+    })
     | sort_by(if $sort == "ip" then
         .ip as $ip | ($ip | split(".")) as $parts
         | if ($ip | test("^([0-9]{1,3}\\.){3}[0-9]{1,3}$"))
